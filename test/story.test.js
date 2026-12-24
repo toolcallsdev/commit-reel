@@ -1,8 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { facts, slides, type, masked } from '../public/js/story.js';
+import { facts, slides, type, masked, readAi, modelName } from '../public/js/story.js';
 import { demo } from '../public/js/demo.js';
 import { reelYear, shape } from '../lib/github.js';
+import { imagePaths, pickLogo } from '../lib/logo.js';
 
 const utc = (s) => new Date(s * 1000).getUTCHours();
 const bare = (days, more = {}) => ({ user: { login: 'a' }, year: 2026, days, times: [], repos: [], commits: 0, prs: 0, hidden: 0, pr: { sample: 0, merged: 0, medianMinutes: null }, ...more });
@@ -28,9 +29,20 @@ test('private names stay hidden until revealed', () => {
   assert.deepEqual(masked(r, false).map((x) => x.name), ['Secret project 1', 'open']);
   assert.deepEqual(masked(r, true).map((x) => x.name), ['client-work', 'open']);
 });
-test('the quiz waits until private names are shown', () => {
-  const d = demo(); d.repos[1].private = true; const f = facts(d, utc);
-  assert.ok(!slides(d, f).includes('quiz')); assert.ok(slides(d, f, true).includes('quiz'));
+test('a hidden project hides its logo too', () => {
+  assert.equal(masked([{ name: 'a', private: true, logo: 'x' }], false)[0].logo, undefined); assert.equal(masked([{ name: 'a', private: true, logo: 'x' }], true)[0].logo, 'x');
+});
+test('logo search prefers the app icon and ignores other brands', () => {
+  const paths = imagePaths(JSON.stringify({ tree: ['node_modules/x/logo.png', 'web/ServerLogos/logo-jellyfin.png', 'src/tapedeck/web/icon-512.png', 'ios/T/AppIcon.appiconset/AppIcon-1024.png', 'ios/T/AppIcon.appiconset/AppIcon-dark-1024.png', 'a.txt'].map((path) => ({ path })) }));
+  assert.equal(paths.length, 5); assert.match(pickLogo(paths), /AppIcon-1024|icon-512/); assert.ok(!/dark/.test(pickLogo(paths)));
+  assert.equal(pickLogo(['node_modules/x/logo.png', 'web/logo-jellyfin.png']), null);
+});
+test('AI links are checked before anything is shown', () => {
+  const link = (o) => Buffer.from(JSON.stringify(o)).toString('base64url'), good = { v: 1, year: 2026, total: 9, output: 2, since: '2026-09-14', models: [['claude-opus-5-6', 9]] };
+  assert.equal(readAi(link(good)).total, 9);
+  for (const bad of [{ total: '9' }, { total: 0 }, { since: '<b>' }, { models: [] }, { models: 'x' }, { v: 2 }, { year: 'x' }]) assert.equal(readAi(link({ ...good, ...bad })), null, JSON.stringify(bad));
+  assert.equal(readAi('not-json'), null);
+  assert.deepEqual(['claude-opus-5-6', 'claude-haiku-5-5-20261001', 'claude-opus-5', 'gpt-6-luna', 'other'].map(modelName), ['Opus 5.6', 'Haiku 5.5', 'Opus 5', 'GPT-6 Luna', 'other']);
 });
 test('every developer type can be reached', () => {
   const base = demo(), f = facts(base, utc), flat = { ...f, night: 0, morning: 0, week: Array(7).fill(1), total: 7, active: 10, langs: [], streak: { length: 1 }, best: ['', 1] };

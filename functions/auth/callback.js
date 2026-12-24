@@ -11,5 +11,5 @@ export async function onRequestGet({ request, env }) {
   try { token = await exchange(env, code, flow.verifier, new URL('/auth/callback', request.url).href); } catch (e) { console.error(e.message); }
   if (!token) return go('/?problem=github');
   headers.append('set-cookie', cookie(SESSION, await seal(token, env.SESSION_SECRET, 3600), 3600));
-  return go('/reel');
+  return go('/reel?new');
 }

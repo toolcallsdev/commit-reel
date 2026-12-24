@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { onRequestGet as login } from '../functions/auth/login.js';
 import { onRequestGet as callback } from '../functions/auth/callback.js';
 import { onRequestGet as year } from '../functions/api/year.js';
+import { onRequestGet as logo } from '../functions/api/logo.js';
 import { onRequestPost as disconnect } from '../functions/auth/disconnect.js';
 import { open, seal } from '../lib/session.js';
 
@@ -16,11 +17,18 @@ test('login asks only for read:user, with state and PKCE', async () => {
   assert.equal(to.get('scope'), 'read:user'); assert.equal(to.get('redirect_uri'), at + '/auth/callback'); assert.equal(to.get('code_challenge_method'), 'S256');
   assert.match(res.headers.get('set-cookie'), /HttpOnly; Secure; SameSite=Lax/);
 });
+test('full repo access is only asked for by choice', async () => {
+  const res = await login({ request: req('/auth/login?private'), env }); assert.equal(new URL(res.headers.get('location')).searchParams.get('scope'), 'read:user repo');
+});
+test('logo requests cannot wander off the repos path', async () => {
+  for (const r of ['../user', 'a/..', 'a/b/c', 'a', 'a/b?x']) assert.equal((await logo({ request: req('/api/logo?repo=' + encodeURIComponent(r)), env })).status, 400, r);
+  assert.equal((await logo({ request: req('/api/logo?repo=a/b'), env })).status, 401);
+});
 test('the whole sign-in hands back an encrypted token cookie', async (t) => {
   const start = await login({ request: req('/auth/login'), env }), state = new URL(start.headers.get('location')).searchParams.get('state');
   const calls = stub(t, () => Response.json({ access_token: 'gho_token' }));
   const res = await callback({ request: req(`/auth/callback?code=abc&state=${state}`, jar(start)), env });
-  assert.equal(res.headers.get('location'), '/reel');
+  assert.equal(res.headers.get('location'), '/reel?new');
   const sealed = jar(res)['__Host-reel']; assert.ok(!sealed.includes('gho_token')); assert.equal(await open(sealed, env.SESSION_SECRET), 'gho_token');
   assert.ok(JSON.parse(calls[0][1].body).code_verifier.length >= 43);
 });

@@ -52,25 +52,41 @@ export function type(data, f) {
   return { id, first: TYPES[id][0], second: TYPES[id][1], line: TYPES[id][2] };
 }
 
-export function slides(data, f, reveal = false) {
+export function slides(data, f) {
   if (!f.total) return ['empty'];
   const r = data.repos, out = ['cover', 'total'];
   if (f.best[1] >= 10) out.push('burst');
   if (f.months.filter(Boolean).length >= 3) out.push('months');
   if (data.times.length >= 20) out.push('clock');
-  // Guessing between "Secret project 1" and "Secret project 2" is no fun.
-  if (r.length >= 3 && r[0].commits > r[1].commits && (reveal || !r.slice(0, 3).some((x) => x.private))) out.push('quiz');
+  if (r.length >= 3 && r[0].commits > r[1].commits) out.push('quiz');
   if (r.length) out.push('top');
   if (r.length >= 3) out.push('list');
   if (data.prs >= 3) out.push('prs');
   if (f.langs.length >= 2) out.push('langs');
   if (f.streak.length >= 3) out.push('streak');
+  if (data.ai) out.push('ai');
   if (r.length >= 8) out.push('wall');
   return [...out, 'type', 'card'];
 }
 
-// Private repositories stay anonymous until the person decides otherwise.
+// The story is only for its owner. The card is made to be shared, so private names stay off it until they say otherwise.
 export function masked(repos, reveal) {
   let n = 0;
-  return repos.map((r) => ({ ...r, name: r.private && !reveal ? `Secret project ${++n}` : r.name.length > 22 ? r.name.slice(0, 21) + '…' : r.name }));
+  return repos.map((r) => ({ ...r, logo: r.private && !reveal ? undefined : r.logo, name: r.private && !reveal ? `Secret project ${++n}` : r.name.length > 22 ? r.name.slice(0, 21) + '…' : r.name }));
+}
+
+// AI totals arrive in a link the person's own agent made, so check every field before showing it.
+export function readAi(code) {
+  try {
+    const text = new TextDecoder().decode(Uint8Array.from(atob(code.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0))), a = JSON.parse(text);
+    const num = (x) => Number.isFinite(x) && x >= 0 && x < 1e15, models = (Array.isArray(a.models) ? a.models : []).filter((m) => Array.isArray(m) && typeof m[0] === 'string' && num(m[1])).slice(0, 5).map((m) => [m[0].slice(0, 40), m[1]]);
+    if (a.v !== 1 || !Number.isInteger(a.year) || !num(a.total) || !a.total || !num(a.output) || !/^\d{4}-(0[1-9]|1[0-2])-\d\d$/.test(a.since) || !models.length) return null;
+    return { year: a.year, total: a.total, output: Math.min(a.output, a.total), since: a.since, models };
+  } catch { return null; }
+}
+export function modelName(id) {
+  const c = id.match(/^claude-([a-z]+)-(\d+)(?:-(\d{1,2}))?(?:-\d{8})?$/);
+  if (c) return `${c[1][0].toUpperCase()}${c[1].slice(1)} ${c[2]}${c[3] ? '.' + c[3] : ''}`;
+  const g = id.match(/^gpt-([\d.]+)(?:-(.+))?$/);
+  return g ? `GPT-${g[1]}${g[2] ? ' ' + g[2][0].toUpperCase() + g[2].slice(1) : ''}` : id;
 }

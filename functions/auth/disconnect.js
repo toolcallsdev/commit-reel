@@ -6,5 +6,6 @@ export async function onRequestPost({ request, env }) {
   const token = await open(readCookie(request, SESSION), env.SESSION_SECRET);
   let removed = true;
   if (token) try { removed = await disconnect(env, token); } catch { removed = false; }
-  return Response.json({ removed }, { headers: { 'cache-control': 'no-store', 'set-cookie': cookie(SESSION, '', 0) } });
+  // Keep the cookie if GitHub didn't confirm, so the person can try again.
+  return Response.json({ removed }, { headers: { 'cache-control': 'no-store', ...(removed && { 'set-cookie': cookie(SESSION, '', 0) }) } });
 }
