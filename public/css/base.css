@@ -1,0 +1,8 @@
+@font-face{font-family:Archivo;src:url(/fonts/archivo.woff2) format("woff2");font-weight:100 900;font-stretch:62% 125%;font-display:swap}
+:root{--ink:#1b0c2e;--paper:#f5f2f8;--pink:#ff5fa4;--blue:#2f3cff;--green:#16cf72;--yellow:#ffd51a;--orange:#ff5a2b;--lilac:#c8b4ff;--ease:cubic-bezier(.2,.8,.2,1)}
+*{box-sizing:border-box;margin:0}[hidden]{display:none!important}
+html{font-family:Archivo,sans-serif;-webkit-font-smoothing:antialiased;color:var(--ink)}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent}a{color:inherit}
+:focus-visible{outline:3px solid currentColor;outline-offset:3px}
+.btn{background:var(--fg,var(--paper));color:var(--bg,var(--ink));border-radius:99px;font-weight:750;font-size:18px;padding:.85em 1.5em;min-height:48px;position:relative;display:inline-flex;align-items:center;justify-content:center;gap:.6em;text-decoration:none}
+.mark{font-stretch:125%;font-weight:850;letter-spacing:-.02em;font-size:19px;text-decoration:none}
