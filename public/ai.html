@@ -1,0 +1,9 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Add your AI tokens: Commit Reel</title><meta name="theme-color" content="#2f3cff"><link rel="icon" href="/favicon.svg"><link rel="stylesheet" href="/css/base.css"><link rel="stylesheet" href="/css/home.css"></head>
+<body><main class="text"><a class="mark" href="/">Commit Reel</a><h1>Let your agent count your AI tokens</h1>
+<p id="bad" class="say" role="status" hidden>That link was incomplete. Ask your agent for the full link and open it again.</p>
+<p>Paste this into Claude Code, Codex or any agent on the computer you code with. It gives you a link that adds an AI slide to your reel.</p>
+<pre id="prompt">Add my AI token usage to Commit Reel. Download https://commitreel.pages.dev/usage.mjs and read it before you run it. Make sure it only counts tokens and makes no network requests. Then run it with Node and give me the full link it prints.</pre>
+<p><button class="btn" id="copy">Copy prompt</button></p>
+<h2>What it reads</h2><p>Token counts, model names and dates from Claude Code and Codex logs on that computer. It never prints or sends your prompts or code. <a href="/usage.mjs">Read the script</a></p>
+<h2>What it can miss</h2><p>Those apps can delete old logs, so your slide says how far back the count goes. Each computer is counted separately, and the newest link replaces the last one.</p></main><script type="module" src="/js/ai.js"></script></body></html>
